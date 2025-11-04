@@ -1,0 +1,14 @@
+# Bun configuration file
+
+[install]
+# Install packages as if npm was being used
+npm = true
+
+[build]
+# Optimize for production builds
+minify = true
+sourcemap = "external"
+
+[test]
+# Configure test runner
+coverage = true
