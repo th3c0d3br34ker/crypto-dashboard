@@ -1,0 +1,20 @@
+meta {
+  name: Coin List with Market Data
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{api_url}}/coins/markets?vs_currency=inr
+  body: none
+  auth: inherit
+}
+
+params:query {
+  vs_currency: inr
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
