@@ -1,11 +1,22 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { askChat } from "@/lib/actions";
 import { Send } from "lucide-react";
+import {
+	Conversation,
+	ConversationContent,
+	ConversationEmptyState,
+	ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import {
+	Message,
+	MessageContent,
+	MessageAvatar,
+} from "@/components/ai-elements/message";
+import { Textarea } from "@/components/ui/textarea";
 
 interface ChatMessage {
 	id: string;
@@ -25,12 +36,6 @@ export function ChatPanel() {
 	]);
 	const [input, setInput] = useState("");
 	const [isLoading, setIsLoading] = useState(false);
-	const messagesEndRef = useRef<HTMLDivElement>(null);
-
-	// Auto-scroll to latest message
-	useEffect(() => {
-		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, []);
 
 	const handleSendMessage = async () => {
 		if (!input.trim()) return;
@@ -74,7 +79,7 @@ export function ChatPanel() {
 		}
 	};
 
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
 		if (e.key === "Enter" && !e.shiftKey) {
 			e.preventDefault();
 			handleSendMessage();
@@ -86,72 +91,86 @@ export function ChatPanel() {
 			<CardHeader>
 				<CardTitle>Chat Assistant</CardTitle>
 			</CardHeader>
-			<CardContent className="flex-1 flex flex-col gap-4">
-				{/* Messages Area */}
-				<div className="flex-1 bg-muted/30 rounded-lg p-4 overflow-y-auto">
-					<div className="flex flex-col gap-3">
-						{messages.map((message) => (
-							<div
-								key={message.id}
-								className={`flex ${
-									message.sender === "user" ? "justify-end" : "justify-start"
-								}`}
-							>
-								<div
-									className={`max-w-xs rounded-lg p-3 border ${
-										message.sender === "user"
-											? "bg-blue-50 border-blue-200 text-blue-900"
-											: "bg-background border-border text-foreground"
-									}`}
+			<CardContent className="flex-1 flex flex-col gap-4 p-0">
+				{/* Conversation Area using AI Elements */}
+				<Conversation>
+					{messages.length === 0 ? (
+						<ConversationEmptyState
+							icon="💬"
+							title="Start a conversation"
+							description="Ask me about cryptocurrency prices, trends, or market data"
+						/>
+					) : (
+						<ConversationContent>
+							{messages.map((msg) => (
+								<Message
+									key={msg.id}
+									from={msg.sender === "user" ? "user" : "assistant"}
 								>
-									<p className="text-sm whitespace-pre-wrap">{message.text}</p>
-									<span className="text-xs opacity-60 mt-1 block">
-										{message.timestamp.toLocaleTimeString([], {
-											hour: "2-digit",
-											minute: "2-digit",
-										})}
-									</span>
-								</div>
-							</div>
-						))}
-						{isLoading && (
-							<div className="flex justify-start">
-								<div className="max-w-xs bg-background rounded-lg p-3 border">
-									<p className="text-sm text-muted-foreground">
-										🤔 Thinking...
-									</p>
-								</div>
-							</div>
-						)}
-						<div ref={messagesEndRef} />
-					</div>
-				</div>
+									<MessageAvatar
+										src={
+											msg.sender === "user"
+												? "https://api.dicebear.com/7.x/avataaars/svg?seed=user"
+												: "https://api.dicebear.com/7.x/avataaars/svg?seed=assistant"
+										}
+										name={msg.sender === "user" ? "You" : "Assistant"}
+									/>
+									<div className="flex flex-col gap-1">
+										<MessageContent variant="contained">
+											<p className="whitespace-pre-wrap">{msg.text}</p>
+										</MessageContent>
+										<span className="text-xs opacity-60 px-4">
+											{msg.timestamp.toLocaleTimeString([], {
+												hour: "2-digit",
+												minute: "2-digit",
+											})}
+										</span>
+									</div>
+								</Message>
+							))}
+							{isLoading && (
+								<Message from="assistant">
+									<MessageAvatar
+										src="https://api.dicebear.com/7.x/avataaars/svg?seed=assistant"
+										name="Assistant"
+									/>
+									<MessageContent variant="contained">
+										<p className="text-sm animate-pulse">🤔 Thinking...</p>
+									</MessageContent>
+								</Message>
+							)}
+						</ConversationContent>
+					)}
+					<ConversationScrollButton />
+				</Conversation>
 
 				{/* Input Area */}
-				<div className="flex gap-2">
-					<Input
-						placeholder="Ask about crypto..."
-						value={input}
-						onChange={(e) => setInput(e.target.value)}
-						onKeyDown={handleKeyDown}
-						disabled={isLoading}
-						className="text-sm"
-					/>
-					<Button
-						size="sm"
-						onClick={handleSendMessage}
-						disabled={isLoading || !input.trim()}
-						className="gap-2"
-					>
-						<Send className="w-4 h-4" />
-						Send
-					</Button>
+				<div className="px-4 pb-4 border-t">
+					<div className="flex gap-2 mt-4">
+						<Textarea
+							placeholder="Ask about crypto..."
+							value={input}
+							onChange={(e) => setInput(e.target.value)}
+							onKeyDown={handleKeyDown}
+							disabled={isLoading}
+							className="text-sm resize-none min-h-10"
+							rows={1}
+						/>
+						<Button
+							size="sm"
+							onClick={handleSendMessage}
+							disabled={isLoading || !input.trim()}
+							className="gap-2 self-end"
+						>
+							<Send className="w-4 h-4" />
+							Send
+						</Button>
+					</div>
+					<p className="text-xs text-muted-foreground mt-2">
+						Try: "What is the price of Bitcoin?" or "Show me the 7-day trend of
+						Ethereum"
+					</p>
 				</div>
-
-				<p className="text-xs text-muted-foreground">
-					Try: "What is the price of Bitcoin?" or "Show me the 7-day trend of
-					Ethereum"
-				</p>
 			</CardContent>
 		</Card>
 	);
