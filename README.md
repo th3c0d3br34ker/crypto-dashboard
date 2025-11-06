@@ -1,14 +1,14 @@
 # Fullstack Crypto Dashboard
 
-A full-stack Next.js application that functions as a self-contained data pipeline for cryptocurrency data.
+A full-stack Next.js application that functions as a **self-contained data pipeline** for cryptocurrency data. The application demonstrates clean separation of concerns with a one-time data ingestion from CoinGecko, persistence in Supabase, and consumption through a Next.js backend-for-frontend (BFF) pattern.
 
 ## 📦 Tech Stack
 
-- **Framework:** Next.js (Pages Router)
+- **Framework:** Next.js (App Router)
 - **Runtime:** Bun
 - **Database:** Supabase (PostgreSQL)
-- **ORM:** Drizzle ORM
-- **UI:** shadcn/ui components
+- **ORM:** Drizzle ORM + Drizzle Kit
+- **UI Components:** shadcn/ui
 - **Charts:** Recharts
 - **Styling:** Tailwind CSS
 - **Language:** TypeScript
@@ -17,54 +17,302 @@ A full-stack Next.js application that functions as a self-contained data pipelin
 
 ### Prerequisites
 
-- Bun 1.0+ ([install here](https://bun.sh))
-- Supabase account with a PostgreSQL database
+- **Bun 1.0+** ([install here](https://bun.sh))
+- **Supabase account** with a PostgreSQL database ([sign up here](https://supabase.com))
+- **Git** for cloning the repository
 
-### Installation
+### Step-by-Step Setup
 
-1. Clone the repository and navigate to the project:
+#### 1. Clone and Install Dependencies
 
-2. Install dependencies with Bun:
-   ```bash
-   bun install
-   ```
+```bash
+git clone <repository-url>
+cd crypto-dashboard
+bun install
+```
 
-3. Set up environment variables:
-   ```bash
-   cp .env.example .env.local
-   ```
-   
-   Edit `.env.local` and add your Supabase connection string:
-   ```
-   DATABASE_URL=postgresql://user:password@host:5432/database
-   ```
+#### 2. Set Up Environment Variables
 
-4. Create database schema:
-   ```bash
-   bun run db:push
-   ```
+Create a `.env.local` file in the project root:
 
-5. Seed the database with initial data:
-   ```bash
-   bun run seed
-   ```
+```bash
+cp .env.example .env.local
+```
 
-6. Start the development server:
-   ```bash
-   bun run dev
-   ```
+Edit `.env.local` and add your Supabase credentials:
 
-7. Open [http://localhost:3000](http://localhost:3000) in your browser.
+```env
+# Your Supabase PostgreSQL connection string
+# Format: postgresql://[user]:[password]@[host]:[port]/[database]
+DATABASE_URL=postgresql://postgres:your-password@your-project.supabase.co:5432/postgres
+```
+
+**Where to find these credentials:**
+1. Go to [Supabase Dashboard](https://app.supabase.com)
+2. Select your project
+3. Click **Settings** → **Database** → **Connection Pooling**
+4. Copy the connection string (use the "URI" format)
+5. Replace credentials in `.env.local`
+
+#### 3. Initialize the Database Schema
+
+Push the Drizzle schema to your Supabase database:
+
+```bash
+npx drizzle-kit push:pg
+```
+
+This command:
+- Compares your local schema (`db/schema.ts`) with the remote database
+- Creates/updates tables: `coins` and `historical_prices`
+- Applies migrations automatically
+
+**Note:** Drizzle Kit reads the `drizzle.config.ts` file for database configuration.
+
+#### 4. (Optional) Install Additional shadcn Components
+
+To add new shadcn/ui components to the project:
+
+```bash
+npx shadcn-ui@latest add component-name
+```
+
+Available components are already installed in `components/ui/`. To view or add more:
+
+```bash
+npx shadcn-ui@latest
+```
+
+Then select the components you want to add from the interactive menu.
+
+#### 5. Seed the Database (One-Time)
+
+Populate the database with historical cryptocurrency data from CoinGecko:
+
+```bash
+bun run seed
+```
+
+This script (`scripts/seedData.ts`):
+- Fetches the top 10 cryptocurrencies from CoinGecko API
+- Retrieves 30 days of historical price data
+- Inserts data into the `coins` and `historical_prices` tables
+- Should complete in 1-2 minutes
+
+#### 6. Start the Development Server
+
+```bash
+bun run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser. You should see:
+- **Coins Table:** Top 10 cryptocurrencies with current prices
+- **Price Chart:** Interactive line chart showing historical trends
+- **Chat Panel:** Rule-based assistant for cryptocurrency queries
 
 ## 📚 API Endpoints
 
+All endpoints query the local Supabase database, **not** external APIs.
+
+### `GET /api/coins`
+
+Fetch all top cryptocurrencies.
+
+**Response:**
+```json
+[
+  {
+    "id": "bitcoin",
+    "name": "Bitcoin",
+    "symbol": "btc",
+    "image": "https://...",
+    "currentPrice": "45000.50",
+    "marketCap": "880000000000",
+    "priceChangePercentage24h": "2.50",
+    "volume24h": "25000000000"
+  }
+]
+```
+
+### `GET /api/coins/[id]/history`
+
+Fetch historical price data for a specific coin (default: last 30 days).
+
+**Parameters:**
+- `id` (path): Coin ID (e.g., `bitcoin`, `ethereum`)
+- `days` (query, optional): Number of days to fetch (default: 30, max: 365)
+
+**Example:** `GET /api/coins/bitcoin/history?days=7`
+
+**Response:**
+```json
+[
+  {
+    "timestamp": "2025-11-07T12:00:00Z",
+    "price": "45000.50",
+    "marketCap": "880000000000",
+    "totalVolume": "25000000000"
+  }
+]
+```
+
+### `POST /api/chat`
+
+Query the rule-based chat assistant for cryptocurrency information.
+
+**Request:**
+```json
+{
+  "query": "What is the price of Bitcoin?"
+}
+```
+
+**Response:**
+```json
+{
+  "response": "The current price of Bitcoin (BTC) is ₹45,000.50, with a 24h change of 📈 2.50%.",
+  "intent": "PRICE_QUERY",
+  "coinId": "bitcoin"
+}
+```
 
 ## 🗄️ Database Schema
+
+The database consists of two primary tables defined in `db/schema.ts`:
+
+### `coins` Table
+
+Stores static metadata and current prices for the top 10 cryptocurrencies.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | TEXT (PK) | Unique coin identifier (e.g., `bitcoin`, `ethereum`) |
+| `name` | TEXT | Full coin name (e.g., `Bitcoin`) |
+| `symbol` | TEXT | Ticker symbol (e.g., `btc`) |
+| `image` | TEXT | URL to coin logo |
+| `currentPrice` | NUMERIC | Latest USD price |
+| `marketCap` | NUMERIC | Total market capitalization |
+| `marketCapRank` | INTEGER | Ranking by market cap |
+| `volume24h` | NUMERIC | 24-hour trading volume |
+| `priceChangePercentage24h` | NUMERIC | 24-hour price change (%) |
+| `high24h` | NUMERIC | 24-hour high price |
+| `low24h` | NUMERIC | 24-hour low price |
+| `priceChange24h` | NUMERIC | 24-hour price change ($) |
+| `lastUpdated` | TIMESTAMP | Last update timestamp |
+
+### `historical_prices` Table
+
+Time-series data for each coin's historical prices (one entry per day).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | SERIAL (PK) | Unique row identifier |
+| `coinId` | TEXT (FK) | References `coins.id` |
+| `timestamp` | TIMESTAMP | Date/time of the price point |
+| `price` | NUMERIC | Price at this timestamp |
+| `marketCap` | NUMERIC | Market cap at this timestamp |
+| `totalVolume` | NUMERIC | Total volume at this timestamp |
+
+**Relationships:**
+- Foreign Key: `historical_prices.coinId` → `coins.id` (with `ON DELETE CASCADE`)
+- Each coin can have multiple historical price entries
+- Data is used for trend analysis and charting
+
+## 🤖 Chat Assistant Logic
+
+The chat assistant in `app/api/chat/route.ts` is a **rule-based parser** that does NOT use an LLM. It works by:
+
+### 1. Intent Detection via Keyword Matching
+
+The parser uses regex patterns to classify user queries into three intents:
+
+#### **PRICE_QUERY** - Current Price Requests
+Triggered by patterns like:
+- `"What is the price of Bitcoin?"`
+- `"How much is Ethereum?"`
+- `"Bitcoin price"`
+- `"Current price of Cardano"`
+
+**Regex Patterns:**
+```regex
+/(?:what'?s? )?(?:the )?price\s+(?:of|for)\s+(\w+)/i
+/(?:how much )?is\s+(\w+)/i
+/(?:current )?price\s+(?:of|for)\s+(\w+)/i
+/(\w+)\s+(?:price|cost|value)/i
+```
+
+**Processing:**
+1. Extract coin name from the query
+2. Query the `coins` table for current price
+3. Return formatted response with 24-hour price change indicator (📈/📉/➡️)
+
+#### **TREND_QUERY** - Historical Trend Requests
+Triggered by patterns like:
+- `"Show me the 7-day trend of Ethereum"`
+- `"30-day chart of Bitcoin"`
+- `"Trend of Cardano"`
+- `"What's the 14-day price movement of Ripple?"`
+
+**Regex Patterns:**
+```regex
+/(?:show me )?(?:the )?(\d+)\s*-?\s*day\s+(?:trend|chart|history|price|movement)\s+(?:of|for)\s+(\w+)/i
+/(?:trend|chart|history|movement|performance)\s+(?:of|for)\s+(\w+)/i
+```
+
+**Processing:**
+1. Extract coin name and number of days (default: 7 days)
+2. Clamp days between 1 and 365
+3. Query `historical_prices` table for the requested period
+4. Calculate min, max, start, end prices and percent change
+5. Return formatted response with trend indicator
+
+#### **GENERAL_QUERY** - Unrecognized Queries
+When no patterns match, the assistant suggests common query formats.
+
+### 2. Coin Name Resolution
+
+The `findCoinByName()` function matches user input to database coins:
+
+1. **Exact Symbol Match:** Check if input matches a coin's symbol (e.g., `btc` → Bitcoin)
+2. **Partial Name Match:** Check if input is contained in a coin's name or ID
+3. **Fallback:** Return `null` if no match found
+
+### 3. Query Execution
+
+- **Price queries** fetch one row from `coins` table
+- **Trend queries** fetch multiple rows from `historical_prices` table, ordered by timestamp, and compute statistics
+- All queries use **Drizzle ORM** (type-safe), never raw SQL
+
+### 4. Response Formatting
+
+- Prices are formatted as currency (₹ with 2 decimal places)
+- Percent changes are calculated and displayed with trend emojis
+- Responses include coin name and symbol for clarity
+
+### Example Query Flow
+
+```
+User: "What is the 14-day trend of Ethereum?"
+     ↓
+Parser: Matches TREND_QUERY pattern, extracts: coinName="ethereum", days=14
+     ↓
+Resolution: Finds coin ID "ethereum" in database
+     ↓
+Query: SELECT * FROM historical_prices WHERE coin_id='ethereum' ORDER BY timestamp DESC LIMIT 14
+     ↓
+Calculation: Min/max/change over 14 days
+     ↓
+Response: "Ethereum (ETH) over the past 14 days:
+          • Min: ₹2,450.00
+          • Max: ₹2,650.00
+          • Change: +8.16% 📈
+          • Data points: 14"
+```
 
 ## 🔧 Development Commands
 
 ```bash
-# Development server
+# Start development server (with hot reload)
 bun run dev
 
 # Build for production
@@ -72,32 +320,129 @@ bun run build
 
 # Start production server
 bun start
+
+# Seed database with crypto data (one-time)
+bun run seed
+
+# Push Drizzle schema to database
+npx drizzle-kit push:pg
+
+# Generate Drizzle migrations (manual)
+npx drizzle-kit generate:pg
+
+# Open Drizzle Studio (database GUI)
+npx drizzle-kit studio
 ```
 
-## 🤖 Chat Assistant Features
-
-The rule-based chat assistant recognizes:
-- **Price queries:** "What is the price of Bitcoin?"
-- **Trend queries:** "Show me the trend of Ethereum"
-- **List queries:** "What are the top coins?"
-
-The assistant uses the local database, not external APIs.
-
-## 📋 Project Structure
+## 🏗️ Project Structure
 
 ```
-├── pages/
-│   ├── api/
-│   │   ├── coins/
-│   │   │   ├── index.ts          # GET /api/coins
-│   │   │   └── [id]/
-│   │   │       └── history.ts     # GET /api/coins/[id]/history
-│   │   └── chat.ts                # POST /api/chat
-│   └── index.tsx                  # Main dashboard page
+crypto-dashboard/
+├── app/
+│   ├── layout.tsx                 # Root layout
+│   ├── page.tsx                   # Main dashboard page
+│   └── api/
+│       ├── coins/
+│       │   ├── route.ts           # GET /api/coins
+│       │   └── [id]/
+│       │       └── history/
+│       │           └── route.ts   # GET /api/coins/[id]/history
+│       └── chat/
+│           └── route.ts           # POST /api/chat
+├── components/
+│   ├── Dashboard.tsx              # Main dashboard layout
+│   ├── CoinsTable.tsx             # Coins table component
+│   ├── CoinChart.tsx              # Price chart component
+│   ├── ChatPanel.tsx              # Chat interface
+│   ├── ai-elements/               # AI/chat UI helpers
+│   └── ui/                        # shadcn/ui components
+├── db/
+│   └── schema.ts                  # Drizzle ORM schema
+├── lib/
+│   ├── db.ts                      # Database client initialization
+│   ├── actions.ts                 # Server actions
+│   └── utils.ts                   # Utility functions
+├── scripts/
+│   ├── seedData.ts                # Database seeding script
+│   ├── testDbConnection.ts        # Test database connection
+│   └── testGetDb.ts               # Test database queries
 ├── styles/
-│   └── globals.css                # Global styles
-└── [config files]
+│   └── globals.css                # Global Tailwind CSS
+├── drizzle.config.ts              # Drizzle configuration
+├── next.config.js                 # Next.js configuration
+├── tailwind.config.ts             # Tailwind CSS configuration
+├── package.json                   # Dependencies and scripts
+└── README.md                       # This file
 ```
+
+## 🔒 Architecture Principles
+
+This application follows a **Backend-for-Frontend (BFF)** pattern:
+
+```
+CoinGecko API
+     ↓
+seedData.ts (one-time)
+     ↓
+Supabase Database (our source of truth)
+     ↓
+Next.js API Routes
+     ↓
+React Components (Dashboard, Table, Chart, Chat)
+```
+
+**Key Rules:**
+1. ✅ Frontend components query **only** Next.js API routes
+2. ✅ API routes query **only** the local Supabase database via Drizzle ORM
+3. ❌ Frontend never directly queries CoinGecko or Supabase
+4. ❌ External APIs are only used during the seeding process
+5. ✅ Chat assistant is rule-based (regex/keyword matching), not LLM-powered
+
+## 🤝 Contributing
+
+When adding new features:
+- Maintain the BFF pattern (frontend → API → database)
+- Use Drizzle ORM for all database queries
+- Add new shadcn/ui components via `npx shadcn-ui@latest add`
+- Write TypeScript for type safety
+- Test API endpoints with Bruno (included in `bruno.docs/`)
+
+## 📝 Troubleshooting
+
+### Database Connection Issues
+
+**Error:** `connect ECONNREFUSED 127.0.0.1:5432`
+
+**Solution:**
+1. Verify `DATABASE_URL` in `.env.local`
+2. Check Supabase project is running
+3. Ensure IP whitelist includes your machine
+
+### Schema Mismatch
+
+**Error:** `relation "coins" does not exist`
+
+**Solution:**
+```bash
+npx drizzle-kit push:pg
+```
+
+### Chat Assistant Not Responding
+
+**Solution:**
+1. Verify database is seeded: `bun run seed`
+2. Check API response: `curl http://localhost:3000/api/coins`
+3. Test chat endpoint: See `CHAT_API_DOCS.md`
+
+## 📖 Additional Documentation
+
+- **API Documentation:** See `CHAT_API_DOCS.md`
+- **API Testing:** See `bruno.docs/` for Bruno API collection
+- **Database Schema:** Run `npx drizzle-kit studio` to visualize schema
+
+## 📄 License
+
+This project is provided as-is for educational purposes.
 
 ## ⚙️ Environment Variables
 
@@ -120,6 +465,6 @@ NEXT_PUBLIC_COINGECKO_API=https://api.coingecko.com/api/v3
 
 MIT
 
-## 🙋 Support
+---
 
-For issues or questions, please create an issue in the repository.
+> Made with ❤️ by th3c0d3br34ker and Claude Haiku 4.5
