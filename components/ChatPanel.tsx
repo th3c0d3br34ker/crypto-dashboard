@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { askChat } from "@/lib/actions";
+import { Send } from "lucide-react";
 
-interface Message {
+interface ChatMessage {
 	id: string;
 	text: string;
 	sender: "user" | "assistant";
@@ -14,7 +15,7 @@ interface Message {
 }
 
 export function ChatPanel() {
-	const [messages, setMessages] = useState<Message[]>([
+	const [messages, setMessages] = useState<ChatMessage[]>([
 		{
 			id: "welcome",
 			text: "💬 Ask me anything about the cryptocurrencies! Try asking about prices, trends, or market data.",
@@ -35,7 +36,7 @@ export function ChatPanel() {
 		if (!input.trim()) return;
 
 		// Add user message
-		const userMessage: Message = {
+		const userMessage: ChatMessage = {
 			id: `user-${Date.now()}`,
 			text: input,
 			sender: "user",
@@ -51,7 +52,7 @@ export function ChatPanel() {
 			const response = await askChat(input);
 
 			// Add assistant response
-			const assistantMessage: Message = {
+			const assistantMessage: ChatMessage = {
 				id: `assistant-${Date.now()}`,
 				text: response.response,
 				sender: "assistant",
@@ -61,7 +62,7 @@ export function ChatPanel() {
 			setMessages((prev) => [...prev, assistantMessage]);
 		} catch (error) {
 			console.error("Chat error:", error);
-			const errorMessage: Message = {
+			const errorMessage: ChatMessage = {
 				id: `error-${Date.now()}`,
 				text: "Sorry, there was an error processing your message. Please try again.",
 				sender: "assistant",
@@ -140,7 +141,9 @@ export function ChatPanel() {
 						size="sm"
 						onClick={handleSendMessage}
 						disabled={isLoading || !input.trim()}
+						className="gap-2"
 					>
+						<Send className="w-4 h-4" />
 						Send
 					</Button>
 				</div>
