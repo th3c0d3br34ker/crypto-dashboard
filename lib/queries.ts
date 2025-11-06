@@ -131,7 +131,7 @@ export function formatPrice(price: string | number | null | undefined): string {
 	if (!price) return "N/A";
 	const num = typeof price === "string" ? parseFloat(price) : price;
 	if (Number.isNaN(num)) return "N/A";
-	return `$${num.toLocaleString("en-US", {
+	return `₹${num.toLocaleString("en-US", {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,
 	})}`;
