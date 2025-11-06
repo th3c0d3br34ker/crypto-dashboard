@@ -51,8 +51,8 @@ export function CoinsTable({ coins, onSelectCoin }: CoinsTableProps) {
 	const formatVolume = (volume: string | null) => {
 		if (!volume) return "N/A";
 		const num = parseFloat(volume);
-		if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-		if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
+		if (num >= 1e9) return `₹${(num / 1e9).toFixed(2)}B`;
+		if (num >= 1e6) return `₹${(num / 1e6).toFixed(2)}M`;
 		return `₹${num.toLocaleString("en-IN", {
 			maximumFractionDigits: 0,
 		})}`;
