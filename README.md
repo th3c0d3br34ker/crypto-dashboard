@@ -461,7 +461,7 @@ NEXT_PUBLIC_COINGECKO_API=https://api.coingecko.com/api/v3
 
 4. **Schema Management:** Use `drizzle-kit push:pg` to manage database schema—this is the only tool for schema updates.
 
-## � Assumptions & Limitations
+## ℹ️ Assumptions & Limitations
 
 ### Assumptions
 
