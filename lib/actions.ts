@@ -2,12 +2,12 @@
 
 import type { Coin, HistoricalPrice } from "@/db/schema";
 import {
-	formatPrice,
 	parseQuery,
 	queryCoinByNameOrSymbol,
 	queryCoinHistory,
 	queryCoins,
 } from "@/lib/queries";
+import { formatPrice } from "./utils";
 
 /**
  * Fetch all coins (top 10 by default)

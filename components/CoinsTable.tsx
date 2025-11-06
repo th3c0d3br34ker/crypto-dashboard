@@ -13,6 +13,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import type { Coin } from "@/db/schema";
+import { formatPrice } from "@/lib/utils";
 
 interface CoinsTableProps {
 	coins: Coin[];
@@ -37,36 +38,29 @@ function SortIcon({ field, sortField, sortOrder }: SortIconProps) {
 	);
 }
 
+const formatVolume = (volume: string | null) => {
+	if (!volume) return "N/A";
+	const num = parseFloat(volume);
+	if (num >= 1e9) return `₹${(num / 1e9).toFixed(2)}B`;
+	if (num >= 1e6) return `₹${(num / 1e6).toFixed(2)}M`;
+	return `₹${num.toLocaleString("en-IN", {
+		maximumFractionDigits: 0,
+	})}`;
+};
+
+const formatPercentage = (
+	percentage: string | null,
+): { value: string; color: string } => {
+	if (!percentage) return { value: "N/A", color: "gray" };
+	const num = parseFloat(percentage);
+	const value = `${num > 0 ? "+" : ""}${num.toFixed(2)}%`;
+	const color = num > 0 ? "green" : num < 0 ? "red" : "gray";
+	return { value, color };
+};
+
 export function CoinsTable({ coins, onSelectCoin }: CoinsTableProps) {
 	const [sortField, setSortField] = useState<SortField>(null);
 	const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-	const formatPrice = (price: string | null) => {
-		if (!price) return "N/A";
-		return `₹${parseFloat(price).toLocaleString("en-IN", {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
-		})}`;
-	};
-
-	const formatVolume = (volume: string | null) => {
-		if (!volume) return "N/A";
-		const num = parseFloat(volume);
-		if (num >= 1e9) return `₹${(num / 1e9).toFixed(2)}B`;
-		if (num >= 1e6) return `₹${(num / 1e6).toFixed(2)}M`;
-		return `₹${num.toLocaleString("en-IN", {
-			maximumFractionDigits: 0,
-		})}`;
-	};
-
-	const formatPercentage = (
-		percentage: string | null,
-	): { value: string; color: string } => {
-		if (!percentage) return { value: "N/A", color: "gray" };
-		const num = parseFloat(percentage);
-		const value = `${num > 0 ? "+" : ""}${num.toFixed(2)}%`;
-		const color = num > 0 ? "green" : num < 0 ? "red" : "gray";
-		return { value, color };
-	};
 
 	const handleSort = (field: SortField) => {
 		if (sortField === field) {

@@ -5,11 +5,11 @@ import { NextResponse } from "next/server";
 import { historicalPrices } from "@/db/schema";
 import { db } from "@/lib/db";
 import {
-	formatPrice,
 	parseQuery,
 	queryCoinById,
 	queryCoinByNameOrSymbol,
 } from "@/lib/queries";
+import { formatPrice } from "@/lib/utils";
 
 interface ChatRequest {
 	query: string;

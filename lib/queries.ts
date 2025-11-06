@@ -123,21 +123,6 @@ export async function queryCoinByNameOrSymbol(
 }
 
 /**
- * Format a price value for display
- * @param price - Price as string or number
- * @returns Formatted price string
- */
-export function formatPrice(price: string | number | null | undefined): string {
-	if (!price) return "N/A";
-	const num = typeof price === "string" ? parseFloat(price) : price;
-	if (Number.isNaN(num)) return "N/A";
-	return `₹${num.toLocaleString("en-US", {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})}`;
-}
-
-/**
  * Normalize coin name to match database ID format
  * @param name - Raw coin name
  * @returns Normalized name (lowercase, trimmed)
