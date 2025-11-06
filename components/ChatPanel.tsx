@@ -107,19 +107,11 @@ export function ChatPanel() {
 									key={msg.id}
 									from={msg.sender === "user" ? "user" : "assistant"}
 								>
-									<MessageAvatar
-										src={
-											msg.sender === "user"
-												? "https://api.dicebear.com/7.x/avataaars/svg?seed=user"
-												: "https://api.dicebear.com/7.x/avataaars/svg?seed=assistant"
-										}
-										name={msg.sender === "user" ? "You" : "Assistant"}
-									/>
-									<div className="flex flex-col gap-1">
+									<div className="flex flex-col">
 										<MessageContent variant="contained">
 											<p className="whitespace-pre-wrap">{msg.text}</p>
 										</MessageContent>
-										<span className="text-xs opacity-60 px-4">
+										<span className="text-xs opacity-60">
 											{msg.timestamp.toLocaleTimeString([], {
 												hour: "2-digit",
 												minute: "2-digit",
@@ -157,7 +149,6 @@ export function ChatPanel() {
 							rows={1}
 						/>
 						<Button
-							size="sm"
 							onClick={handleSendMessage}
 							disabled={isLoading || !input.trim()}
 							className="gap-2 self-end"
