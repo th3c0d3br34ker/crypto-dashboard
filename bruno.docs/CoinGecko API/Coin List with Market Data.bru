@@ -5,13 +5,15 @@ meta {
 }
 
 get {
-  url: {{api_url}}/coins/markets?vs_currency=inr
+  url: {{api_url}}/coins/markets?vs_currency=inr&per_page=10&precision=2
   body: none
   auth: inherit
 }
 
 params:query {
   vs_currency: inr
+  per_page: 10
+  precision: 2
 }
 
 settings {
