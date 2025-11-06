@@ -1,10 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { askChat } from "@/lib/actions";
-import { Send } from "lucide-react";
 import {
 	Conversation,
 	ConversationContent,
@@ -13,10 +8,17 @@ import {
 } from "@/components/ai-elements/conversation";
 import {
 	Message,
-	MessageContent,
 	MessageAvatar,
+	MessageContent,
 } from "@/components/ai-elements/message";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { askChat } from "@/lib/actions";
+import { formatTime } from "@/lib/utils";
+
+import { Send } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface ChatMessage {
 	id: string;
@@ -26,16 +28,21 @@ interface ChatMessage {
 }
 
 export function ChatPanel() {
-	const [messages, setMessages] = useState<ChatMessage[]>([
-		{
-			id: "welcome",
-			text: "💬 Ask me anything about the cryptocurrencies! Try asking about prices, trends, or market data.",
-			sender: "assistant",
-			timestamp: new Date(),
-		},
-	]);
+	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [input, setInput] = useState("");
 	const [isLoading, setIsLoading] = useState(false);
+
+	// Initialize messages only after client mount to avoid hydration mismatch
+	useEffect(() => {
+		setMessages([
+			{
+				id: "welcome",
+				text: "💬 Ask me anything about the cryptocurrencies! Try asking about prices, trends, or market data.",
+				sender: "assistant",
+				timestamp: new Date(),
+			},
+		]);
+	}, []);
 
 	const handleSendMessage = async () => {
 		if (!input.trim()) return;
@@ -112,10 +119,7 @@ export function ChatPanel() {
 											<p className="whitespace-pre-wrap">{msg.text}</p>
 										</MessageContent>
 										<span className="text-xs opacity-60">
-											{msg.timestamp.toLocaleTimeString([], {
-												hour: "2-digit",
-												minute: "2-digit",
-											})}
+											{formatTime(msg.timestamp)}
 										</span>
 									</div>
 								</Message>
