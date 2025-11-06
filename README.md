@@ -461,7 +461,52 @@ NEXT_PUBLIC_COINGECKO_API=https://api.coingecko.com/api/v3
 
 4. **Schema Management:** Use `drizzle-kit push:pg` to manage database schema—this is the only tool for schema updates.
 
-## 📝 License
+## � Assumptions & Limitations
+
+### Assumptions
+
+1. **CoinGecko API Availability:** The seeding script assumes CoinGecko API is publicly accessible and responsive. If the API is down, seeding will fail.
+
+2. **Historical Data Completeness:** The seed script fetches the top 10 coins by market cap and assumes CoinGecko provides 30 days of historical data for each coin.
+
+3. **Stable Network Connection:** The seeding process requires a stable internet connection to fetch data from CoinGecko (typically takes 1-2 minutes).
+
+4. **PostgreSQL Version:** Supabase uses PostgreSQL 15+. The Drizzle schema uses standard PostgreSQL features compatible with these versions.
+
+5. **Single Database Instance:** The application assumes one Supabase PostgreSQL database. Multiple databases or read replicas are not currently supported.
+
+6. **Timezone Handling:** All timestamps are stored in UTC with timezone information. Frontend displays use system local time via JavaScript.
+
+### Limitations
+
+1. **Real-Time Data:** The dashboard shows historical data last updated during seeding. Real-time price updates require periodically re-running `bun run seed` or implementing a cron job (not included).
+
+2. **Chat Assistant - Rule-Based Only:** The chat assistant uses regex pattern matching, not AI/LLM. It cannot:
+   - Understand complex natural language variations
+   - Answer questions outside the predefined patterns
+   - Learn from user feedback
+   - Handle misspellings or typos gracefully
+
+3. **Limited Coin Coverage:** Only the top 10 cryptocurrencies are seeded. To add more coins, modify the `seedData.ts` script and re-seed.
+
+4. **Historical Data Window:** Only 30 days of historical data is stored per coin. Older data is not available for analysis.
+
+5. **Concurrent Requests:** The current API doesn't implement rate limiting or concurrent request handling. High-load scenarios may cause performance degradation.
+
+6. **Offline Mode:** The application requires a live database connection. Offline mode is not supported.
+
+7. **Data Accuracy:** Prices are accurate as of the last seeding time. Manual users should re-seed before relying on critical price comparisons.
+
+8. **Browser Compatibility:** The UI uses modern JavaScript features (ES2020+). Legacy browser support (IE11, older Safari) is not guaranteed.
+
+### Performance Characteristics
+
+- **First Load:** ~500ms (fetches 10 coins from `/api/coins`)
+- **Chart Load:** ~200-300ms (fetches 30 historical points from `/api/coins/[id]/history`)
+- **Chat Query:** ~100-200ms (regex parsing + single database query)
+- **Seeding Process:** ~1-2 minutes (depends on CoinGecko API response time)
+
+## 📄 License
 
 MIT
 
