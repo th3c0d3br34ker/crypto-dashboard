@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { historicalPrices } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+
+import { queryCoinHistory } from "@/lib/queries";
 
 /**
  * GET /api/coins/[id]/history
@@ -73,17 +72,12 @@ export async function GET(
 			queryLimit = parsedLimit;
 		}
 
-		// Query historical prices from database, sorted by most recent first
-		const history = await db
-			.select()
-			.from(historicalPrices)
-			.where(eq(historicalPrices.coinId, id))
-			.orderBy(desc(historicalPrices.timestamp))
-			.limit(queryLimit);
+		// Query historical prices using shared function
+		const history = await queryCoinHistory(id, queryLimit);
 
 		// If no data found, return empty array with 200 status
 		// (coin might exist but have no history yet)
-		return NextResponse.json(history.reverse()); // Reverse to get oldest first
+		return NextResponse.json(history);
 	} catch (error) {
 		console.error("Error fetching historical prices:", error);
 		return NextResponse.json(

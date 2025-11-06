@@ -1,8 +1,7 @@
-import { coins } from "@/db/schema";
-import { db } from "@/lib/db";
-import { desc } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+
+import { queryCoins } from "@/lib/queries";
 
 /**
  * GET /api/coins
@@ -48,12 +47,8 @@ export async function GET(request: NextRequest) {
 			queryLimit = parsedLimit;
 		}
 
-		// Query coins from database, sorted by market cap rank
-		const topCoins = await db
-			.select()
-			.from(coins)
-			.orderBy(coins.marketCapRank ? desc(coins.marketCapRank) : desc(coins.id))
-			.limit(queryLimit);
+		// Query coins from database using shared function
+		const topCoins = await queryCoins(queryLimit);
 
 		// Return coins data
 		return NextResponse.json(topCoins);
